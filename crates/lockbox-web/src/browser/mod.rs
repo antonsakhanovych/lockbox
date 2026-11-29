@@ -2,6 +2,8 @@ pub mod clipboard;
 pub mod clock;
 pub mod download;
 pub mod files;
+pub mod focus;
+pub mod scheme;
 pub mod storage;
 
 use wasm_bindgen::{JsCast, JsValue};

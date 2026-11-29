@@ -1,13 +1,20 @@
+use icondata_ai::{AiCheckCircleOutlined, AiCloudUploadOutlined, AiCopyOutlined, AiFileOutlined};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use lockbox_protocol::crypto::VerifyingKey;
 use lockbox_protocol::crypto::keys::encode_public_key;
+use thaw::{
+    Button, ButtonAppearance, Checkbox, FileList, Flex, FlexAlign, FlexGap, Icon, Tag, TagSize,
+    Text, TextTag, Upload, UploadDragger,
+};
 
 use crate::app::AppState;
 use crate::browser::clipboard::Clipboard;
 use crate::browser::files::PickedFile;
 use crate::flows::ensure_fits;
 use crate::remote::RemoteServer;
+use crate::size::human_size;
+use crate::ui::{Notice, Panel};
 use crate::uploads::UploadEntry;
 
 #[component]
@@ -19,6 +26,7 @@ pub fn UploadScreen() -> impl IntoView {
     let include_me = RwSignal::new(true);
     let busy = RwSignal::new(false);
     let message = RwSignal::new(String::new());
+    let copied = RwSignal::new(String::new());
     let finished: RwSignal<Option<UploadEntry>> = RwSignal::new(None);
 
     Effect::new(move |_| {
@@ -26,11 +34,11 @@ pub fn UploadScreen() -> impl IntoView {
         include_me.set(true);
     });
 
-    let pick = move |event: leptos::ev::Event| {
+    let pick = move |files: FileList| {
         generation.update(|count| *count += 1);
         let this_pick = generation.get_untracked();
         picked.set(None);
-        let Some(file) = PickedFile::from_event(&event) else {
+        let Some(file) = files.get(0) else {
             return;
         };
         if let Err(error) = ensure_fits(file.size() as u64) {
@@ -51,6 +59,7 @@ pub fn UploadScreen() -> impl IntoView {
     };
 
     let start = move |_| {
+        copied.set(String::new());
         let Some(identity) = state.identity.get_untracked() else {
             message.set("Load your private key first".to_owned());
             return;
@@ -106,63 +115,87 @@ pub fn UploadScreen() -> impl IntoView {
             return;
         };
         spawn_local(async move {
-            if let Err(error) = Clipboard::copy(&id).await {
-                message.set(error.to_string());
+            match Clipboard::copy(&id).await {
+                Ok(()) => copied.set("Copied to the clipboard".to_owned()),
+                Err(error) => message.set(error.to_string()),
             }
         });
     };
 
+    let picked_label = move || {
+        picked.with(|file| {
+            file.as_ref()
+                .map(|file| format!("{} ({})", file.name, human_size(file.bytes.len() as u64)))
+        })
+    };
+
     view! {
-        <section>
-            <h2>"Upload"</h2>
-            <div>
-                <label>"File " <input type="file" on:change=pick /></label>
-            </div>
-            <fieldset>
-                <legend>"Recipients"</legend>
-                <label>
-                    <input
-                        type="checkbox"
-                        prop:checked=move || include_me.get()
-                        prop:disabled=move || state.identity.with(Option::is_none)
-                        on:change=move |event| include_me.set(event_target_checked(&event))
-                    />
-                    " Me"
-                </label>
-                <For
-                    each=move || state.contacts.with(|book| book.contacts().to_vec())
-                    key=|contact| encode_public_key(&contact.key)
-                    children=move |contact| {
-                        let key = contact.key;
-                        view! {
-                            <label>
-                                <input
-                                    type="checkbox"
-                                    prop:checked=move || selected.with(|keys| keys.contains(&key))
-                                    on:change=move |event| {
-                                        let on = event_target_checked(&event);
-                                        selected
-                                            .update(|keys| {
-                                                keys.retain(|existing| *existing != key);
-                                                if on {
-                                                    keys.push(key);
-                                                }
-                                            });
-                                    }
-                                />
-                                " "
-                                {contact.name}
-                            </label>
+        <Panel
+            title="Upload"
+            description="Encrypt a file in your browser and share it with the keys you choose."
+            icon=AiCloudUploadOutlined
+        >
+            <Upload custom_request=pick>
+                <UploadDragger>
+                    <div class="drop-zone">
+                        <Icon icon=AiFileOutlined width="32px" height="32px" />
+                        {move || match picked_label() {
+                            Some(label) => {
+                                view! { <Text class="drop-title">{label}</Text> }.into_any()
+                            }
+                            None => {
+                                view! {
+                                    <Text class="drop-title">"Drop a file here, or click to choose one"</Text>
+                                }
+                                    .into_any()
+                            }
+                        }}
+                        <Text class="drop-hint">"Up to 64 MiB. Everything is encrypted before it leaves this page."</Text>
+                    </div>
+                </UploadDragger>
+            </Upload>
+
+            <div class="field-block">
+                <Text tag=TextTag::H3 class="field-title">
+                    "Recipients"
+                </Text>
+                <Flex gap=FlexGap::Medium class="recipient-list">
+                    <Checkbox checked=include_me label="Me" />
+                    <For
+                        each=move || state.contacts.with(|book| book.contacts().to_vec())
+                        key=|contact| encode_public_key(&contact.key)
+                        children=move |contact| {
+                            let key = contact.key;
+                            let checked = RwSignal::new(selected.with_untracked(|keys| keys.contains(&key)));
+                            Effect::new(move |_| {
+                                let on = checked.get();
+                                selected
+                                    .update(|keys| {
+                                        keys.retain(|existing| *existing != key);
+                                        if on {
+                                            keys.push(key);
+                                        }
+                                    });
+                            });
+                            view! { <Checkbox checked=checked label=contact.name.clone() /> }
                         }
-                    }
-                />
-            </fieldset>
-            <div>
-                <button on:click=start prop:disabled=move || busy.get()>
-                    {move || if busy.get() { "Uploading" } else { "Encrypt and upload" }}
-                </button>
+                    />
+                </Flex>
             </div>
-            <div class="error">{move || message.get()}</div>
+
+            <div>
+                <Button
+                    appearance=ButtonAppearance::Primary
+                    icon=AiCloudUploadOutlined
+                    loading=busy
+                    on_click=start
+                >
+                    "Encrypt and upload"
+                </Button>
+            </div>
+
+            <Notice message=message />
+
             {move || {
                 finished
                     .get()
@@ -173,13 +206,30 @@ pub fn UploadScreen() -> impl IntoView {
                             move || entry.countdown(state.now.get())
                         };
                         view! {
-                            <div>
-                                <p>"File id: " <code>{id}</code> " " <button on:click=copy>"Copy"</button></p>
-                                <p>"Expires in " {countdown}</p>
+                            <div class="result">
+                                <Flex align=FlexAlign::Center gap=FlexGap::Small>
+                                    <span class="result-icon">
+                                        <Icon icon=AiCheckCircleOutlined width="22px" height="22px" />
+                                    </span>
+                                    <Text class="result-title">"Uploaded"</Text>
+                                    <Tag size=TagSize::Small>"Expires in " {countdown}</Tag>
+                                </Flex>
+                                <Flex align=FlexAlign::Center gap=FlexGap::Small class="result-id">
+                                    <Text>"File id"</Text>
+                                    <code class="mono">{id}</code>
+                                    <Button
+                                        appearance=ButtonAppearance::Subtle
+                                        icon=AiCopyOutlined
+                                        on_click=copy
+                                    >
+                                        "Copy"
+                                    </Button>
+                                </Flex>
+                                <Notice message=copied success=true />
                             </div>
                         }
                     })
             }}
-        </section>
+        </Panel>
     }
 }

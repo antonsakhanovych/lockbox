@@ -1,9 +1,12 @@
+use icondata_ai::AiDeleteOutlined;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use thaw::{Button, ButtonAppearance, Field, Input, MessageBar, MessageBarBody};
 
 use crate::app::AppState;
 use crate::flows::parse_file_id;
 use crate::remote::RemoteServer;
+use crate::ui::{Notice, Panel};
 
 #[component]
 pub fn DeleteScreen() -> impl IntoView {
@@ -42,26 +45,29 @@ pub fn DeleteScreen() -> impl IntoView {
     };
 
     view! {
-        <section>
-            <h2>"Delete"</h2>
-            <p>"Only the owner key can delete a file."</p>
+        <Panel
+            title="Delete"
+            description="Remove a file from the server right away."
+            icon=AiDeleteOutlined
+        >
+            <MessageBar>
+                <MessageBarBody>"Only the owner key can delete a file."</MessageBarBody>
+            </MessageBar>
+            <Field label="File id">
+                <Input value=state.delete_id placeholder="Paste the file id" />
+            </Field>
             <div>
-                <label>
-                    "File id "
-                    <input
-                        type="text"
-                        prop:value=move || state.delete_id.get()
-                        on:input=move |event| state.delete_id.set(event_target_value(&event))
-                    />
-                </label>
+                <Button
+                    appearance=ButtonAppearance::Primary
+                    icon=AiDeleteOutlined
+                    loading=busy
+                    on_click=start
+                >
+                    "Delete file"
+                </Button>
             </div>
-            <div>
-                <button on:click=start prop:disabled=move || busy.get()>
-                    {move || if busy.get() { "Deleting" } else { "Delete file" }}
-                </button>
-            </div>
-            <div class="error">{move || message.get()}</div>
-            <div>{move || deleted.get()}</div>
-        </section>
+            <Notice message=message />
+            <Notice message=deleted success=true />
+        </Panel>
     }
 }

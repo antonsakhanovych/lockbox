@@ -1,10 +1,13 @@
+use icondata_ai::AiCloudDownloadOutlined;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use thaw::{Button, ButtonAppearance, Field, Input};
 
 use crate::app::AppState;
 use crate::browser::download::Download;
 use crate::flows::parse_file_id;
 use crate::remote::RemoteServer;
+use crate::ui::{Notice, Panel};
 
 #[component]
 pub fn FetchScreen() -> impl IntoView {
@@ -46,25 +49,26 @@ pub fn FetchScreen() -> impl IntoView {
     };
 
     view! {
-        <section>
-            <h2>"Fetch"</h2>
+        <Panel
+            title="Fetch"
+            description="Download and decrypt a file that was shared with your key."
+            icon=AiCloudDownloadOutlined
+        >
+            <Field label="File id">
+                <Input value=state.fetch_id placeholder="Paste the file id" />
+            </Field>
             <div>
-                <label>
-                    "File id "
-                    <input
-                        type="text"
-                        prop:value=move || state.fetch_id.get()
-                        on:input=move |event| state.fetch_id.set(event_target_value(&event))
-                    />
-                </label>
+                <Button
+                    appearance=ButtonAppearance::Primary
+                    icon=AiCloudDownloadOutlined
+                    loading=busy
+                    on_click=start
+                >
+                    "Fetch and decrypt"
+                </Button>
             </div>
-            <div>
-                <button on:click=start prop:disabled=move || busy.get()>
-                    {move || if busy.get() { "Fetching" } else { "Fetch and decrypt" }}
-                </button>
-            </div>
-            <div class="error">{move || message.get()}</div>
-            <div>{move || saved.get()}</div>
-        </section>
+            <Notice message=message />
+            <Notice message=saved success=true />
+        </Panel>
     }
 }

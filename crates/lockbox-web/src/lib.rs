@@ -12,4 +12,8 @@ pub mod remote;
 pub mod screens;
 pub mod size;
 pub mod socket;
+#[cfg(target_arch = "wasm32")]
+pub mod theme;
+#[cfg(target_arch = "wasm32")]
+pub mod ui;
 pub mod uploads;
