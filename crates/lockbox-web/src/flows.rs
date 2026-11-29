@@ -68,6 +68,13 @@ impl<'a, S: Socket> Connection<'a, S> {
     }
 }
 
+pub fn ensure_fits(plaintext_len: u64) -> Result<(), FlowError> {
+    if plaintext_len > MAX_CIPHERTEXT_LEN - MIN_CIPHERTEXT_LEN as u64 {
+        return Err(FlowError::TooLarge);
+    }
+    Ok(())
+}
+
 pub async fn upload<S: Socket>(
     socket: &mut S,
     owner: &SigningKey,
@@ -75,9 +82,7 @@ pub async fn upload<S: Socket>(
     recipients: &[VerifyingKey],
     now_secs: u64,
 ) -> Result<Uploaded, FlowError> {
-    if plaintext.len() as u64 > MAX_CIPHERTEXT_LEN - MIN_CIPHERTEXT_LEN as u64 {
-        return Err(FlowError::TooLarge);
-    }
+    ensure_fits(plaintext.len() as u64)?;
 
     let (envelope, ciphertext) =
         Envelope::encrypt_to_recipients(plaintext, recipients)?.into_parts();

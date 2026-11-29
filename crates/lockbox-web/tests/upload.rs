@@ -9,7 +9,7 @@ use lockbox_protocol::crypto::keys::generate_keypair;
 use lockbox_protocol::message::{MAX_CIPHERTEXT_LEN, MAX_LIFETIME_SECS};
 use lockbox_protocol::{ErrorCode, ProtocolError, Request, Response};
 use lockbox_web::error::FlowError;
-use lockbox_web::flows::upload;
+use lockbox_web::flows::{ensure_fits, upload};
 use lockbox_web::socket::SocketError;
 use support::{ScriptedSocket, TestServer};
 
@@ -22,6 +22,17 @@ fn now() -> u64 {
 
 fn max_plaintext_len() -> usize {
     MAX_CIPHERTEXT_LEN as usize - MIN_CIPHERTEXT_LEN
+}
+
+#[test]
+fn ensure_fits_accepts_the_limit_and_rejects_one_byte_more() {
+    assert!(ensure_fits(0).is_ok());
+    assert!(ensure_fits(max_plaintext_len() as u64).is_ok());
+    assert!(matches!(
+        ensure_fits(max_plaintext_len() as u64 + 1),
+        Err(FlowError::TooLarge)
+    ));
+    assert!(matches!(ensure_fits(u64::MAX), Err(FlowError::TooLarge)));
 }
 
 #[tokio::test]

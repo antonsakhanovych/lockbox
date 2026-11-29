@@ -23,6 +23,7 @@ impl RemoteServer {
         plaintext: &[u8],
         recipients: &[VerifyingKey],
     ) -> Result<Uploaded, FlowError> {
+        flows::ensure_fits(plaintext.len() as u64)?;
         let mut socket = BrowserSocket::connect(&self.url)?;
         flows::upload(&mut socket, owner, plaintext, recipients, now_secs()).await
     }

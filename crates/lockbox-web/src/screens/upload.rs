@@ -6,6 +6,7 @@ use lockbox_protocol::crypto::keys::encode_public_key;
 use crate::app::AppState;
 use crate::browser::clipboard::Clipboard;
 use crate::browser::files::PickedFile;
+use crate::flows::ensure_fits;
 use crate::remote::RemoteServer;
 use crate::uploads::UploadEntry;
 
@@ -14,6 +15,7 @@ pub fn UploadScreen() -> impl IntoView {
     let state = expect_context::<AppState>();
     let picked: RwSignal<Option<PickedFile>> = RwSignal::new(None);
     let selected: RwSignal<Vec<VerifyingKey>> = RwSignal::new(Vec::new());
+    let generation = RwSignal::new(0u64);
     let include_me = RwSignal::new(true);
     let busy = RwSignal::new(false);
     let message = RwSignal::new(String::new());
@@ -25,20 +27,25 @@ pub fn UploadScreen() -> impl IntoView {
     });
 
     let pick = move |event: leptos::ev::Event| {
+        generation.update(|count| *count += 1);
+        let this_pick = generation.get_untracked();
+        picked.set(None);
         let Some(file) = PickedFile::from_event(&event) else {
-            picked.set(None);
             return;
         };
+        if let Err(error) = ensure_fits(file.size() as u64) {
+            message.set(error.to_string());
+            return;
+        }
+        message.set(String::new());
         spawn_local(async move {
-            match PickedFile::read(&file).await {
-                Ok(read) => {
-                    picked.set(Some(read));
-                    message.set(String::new());
-                }
-                Err(error) => {
-                    picked.set(None);
-                    message.set(error.to_string());
-                }
+            let read = PickedFile::read(&file).await;
+            if generation.get_untracked() != this_pick {
+                return;
+            }
+            match read {
+                Ok(read) => picked.set(Some(read)),
+                Err(error) => message.set(error.to_string()),
             }
         });
     };
