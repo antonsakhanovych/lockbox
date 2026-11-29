@@ -39,7 +39,10 @@ const SERVER_KEY: &str = "lockbox.server_url";
 const CONTACTS_KEY: &str = "lockbox.contacts";
 const UPLOADS_KEY: &str = "lockbox.uploads";
 const THEME_KEY: &str = "lockbox.theme";
-const DEFAULT_SERVER: &str = "ws://127.0.0.1:5626";
+const DEFAULT_SERVER: &str = match option_env!("LOCKBOX_SERVER_URL") {
+    Some(url) => url,
+    None => "ws://127.0.0.1:5626",
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
