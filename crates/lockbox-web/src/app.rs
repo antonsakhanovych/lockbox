@@ -11,6 +11,8 @@ use crate::browser::storage::LocalStore;
 use crate::contacts::ContactBook;
 use crate::keys::load_identity;
 use crate::screens::contacts::ContactsScreen;
+use crate::screens::delete::DeleteScreen;
+use crate::screens::fetch::FetchScreen;
 use crate::screens::keygen::KeygenScreen;
 use crate::screens::upload::UploadScreen;
 use crate::uploads::UploadList;
@@ -195,6 +197,8 @@ pub fn App() -> impl IntoView {
         <main>
             {move || match state.tab.get() {
                 Tab::Upload => view! { <UploadScreen /> }.into_any(),
+                Tab::Fetch => view! { <FetchScreen /> }.into_any(),
+                Tab::Delete => view! { <DeleteScreen /> }.into_any(),
                 Tab::Contacts => view! { <ContactsScreen /> }.into_any(),
                 Tab::Keygen => view! { <KeygenScreen /> }.into_any(),
                 tab => view! { <p>{tab.label()}</p> }.into_any(),
