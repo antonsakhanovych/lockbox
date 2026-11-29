@@ -10,5 +10,6 @@ pub mod keys;
 pub mod remote;
 #[cfg(target_arch = "wasm32")]
 pub mod screens;
+pub mod size;
 pub mod socket;
 pub mod uploads;
