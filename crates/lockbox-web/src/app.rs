@@ -15,6 +15,7 @@ use crate::screens::delete::DeleteScreen;
 use crate::screens::fetch::FetchScreen;
 use crate::screens::keygen::KeygenScreen;
 use crate::screens::upload::UploadScreen;
+use crate::screens::uploads::MyUploadsScreen;
 use crate::uploads::UploadList;
 
 const SERVER_KEY: &str = "lockbox.server_url";
@@ -100,7 +101,15 @@ impl AppState {
     }
 
     fn start_clock(self) {
-        Interval::new(1000, move || self.now.set(now_secs())).forget();
+        Interval::new(1000, move || {
+            let now = now_secs();
+            self.now.set(now);
+            let mut list = self.uploads.get_untracked();
+            if list.prune(now) {
+                self.uploads.set(list);
+            }
+        })
+        .forget();
     }
 }
 
@@ -199,9 +208,9 @@ pub fn App() -> impl IntoView {
                 Tab::Upload => view! { <UploadScreen /> }.into_any(),
                 Tab::Fetch => view! { <FetchScreen /> }.into_any(),
                 Tab::Delete => view! { <DeleteScreen /> }.into_any(),
+                Tab::MyUploads => view! { <MyUploadsScreen /> }.into_any(),
                 Tab::Contacts => view! { <ContactsScreen /> }.into_any(),
                 Tab::Keygen => view! { <KeygenScreen /> }.into_any(),
-                tab => view! { <p>{tab.label()}</p> }.into_any(),
             }}
         </main>
     }
