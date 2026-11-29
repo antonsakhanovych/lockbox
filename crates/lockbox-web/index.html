@@ -5,6 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Lockbox</title>
     <link data-trunk rel="rust" data-bin="lockbox-web" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 48rem;
+        padding: 1rem;
+      }
+      header {
+        display: grid;
+        gap: 0.5rem;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        margin: 1rem 0;
+      }
+      nav button.active {
+        font-weight: bold;
+        text-decoration: underline;
+      }
+      main {
+        display: grid;
+        gap: 0.75rem;
+      }
+      .error {
+        color: #b00020;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        padding: 0.25rem 0.5rem;
+        text-align: left;
+      }
+    </style>
   </head>
   <body></body>
 </html>

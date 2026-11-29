@@ -1,6 +1,7 @@
-use leptos::mount::mount_to_body;
-use lockbox_web::app::App;
-
+#[cfg(target_arch = "wasm32")]
 fn main() {
-    mount_to_body(App);
+    leptos::mount::mount_to_body(lockbox_web::app::App);
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+fn main() {}

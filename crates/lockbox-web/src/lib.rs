@@ -1,4 +1,7 @@
+#[cfg(target_arch = "wasm32")]
 pub mod app;
+#[cfg(target_arch = "wasm32")]
+pub mod browser;
 pub mod contacts;
 pub mod error;
 pub mod flows;
