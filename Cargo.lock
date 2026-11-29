@@ -1268,6 +1268,7 @@ name = "lockbox-web"
 version = "0.1.0"
 dependencies = [
  "futures-util",
+ "gloo-net",
  "leptos",
  "lockbox-protocol",
  "lockbox-server",

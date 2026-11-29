@@ -1,4 +1,10 @@
+#[cfg(target_arch = "wasm32")]
+mod browser;
+
 use std::future::Future;
+
+#[cfg(target_arch = "wasm32")]
+pub use browser::BrowserSocket;
 
 #[derive(Debug, thiserror::Error)]
 pub enum SocketError {
