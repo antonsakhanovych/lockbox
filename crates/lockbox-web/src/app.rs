@@ -3,6 +3,9 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use lockbox_protocol::crypto::SigningKey;
 use lockbox_protocol::crypto::keys::encode_public_key;
+use wasm_bindgen::JsCast;
+use wasm_bindgen::prelude::Closure;
+use web_sys::StorageEvent;
 use zeroize::Zeroizing;
 
 use crate::browser::clock::now_secs;
@@ -100,6 +103,23 @@ impl AppState {
         });
     }
 
+    fn follow_other_tabs(self) {
+        let Some(window) = web_sys::window() else {
+            return;
+        };
+        let handler = Closure::<dyn FnMut(StorageEvent)>::new(move |event: StorageEvent| {
+            let value = event.new_value().unwrap_or_default();
+            match event.key().as_deref() {
+                Some(CONTACTS_KEY) => self.contacts.set(ContactBook::from_json(&value)),
+                Some(UPLOADS_KEY) => self.uploads.set(UploadList::from_json(&value, now_secs())),
+                _ => {}
+            }
+        });
+        let _ =
+            window.add_event_listener_with_callback("storage", handler.as_ref().unchecked_ref());
+        handler.forget();
+    }
+
     fn start_clock(self) {
         Interval::new(1000, move || {
             let now = now_secs();
@@ -180,6 +200,7 @@ pub fn App() -> impl IntoView {
     let state = AppState::load();
     provide_context(state);
     state.persist();
+    state.follow_other_tabs();
     state.start_clock();
 
     view! {
