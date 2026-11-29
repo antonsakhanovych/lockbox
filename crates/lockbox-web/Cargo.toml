@@ -1,0 +1,8 @@
+[package]
+name = "lockbox-web"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+leptos = { version = "0.8.23", features = ["csr"] }
+lockbox-protocol = { version = "0.1.0", path = "../lockbox-protocol" }
