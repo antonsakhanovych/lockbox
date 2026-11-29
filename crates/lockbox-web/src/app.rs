@@ -10,6 +10,8 @@ use crate::browser::files::PickedFile;
 use crate::browser::storage::LocalStore;
 use crate::contacts::ContactBook;
 use crate::keys::load_identity;
+use crate::screens::contacts::ContactsScreen;
+use crate::screens::keygen::KeygenScreen;
 use crate::uploads::UploadList;
 
 const SERVER_KEY: &str = "lockbox.server_url";
@@ -190,9 +192,10 @@ pub fn App() -> impl IntoView {
                 .collect_view()}
         </nav>
         <main>
-            {move || {
-                let tab = state.tab.get();
-                view! { <p>{tab.label()}</p> }
+            {move || match state.tab.get() {
+                Tab::Contacts => view! { <ContactsScreen /> }.into_any(),
+                Tab::Keygen => view! { <KeygenScreen /> }.into_any(),
+                tab => view! { <p>{tab.label()}</p> }.into_any(),
             }}
         </main>
     }

@@ -6,5 +6,7 @@ pub mod contacts;
 pub mod error;
 pub mod flows;
 pub mod keys;
+#[cfg(target_arch = "wasm32")]
+pub mod screens;
 pub mod socket;
 pub mod uploads;
