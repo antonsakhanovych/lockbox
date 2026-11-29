@@ -3,10 +3,12 @@ use lockbox_protocol::codec::{decode, encode};
 use lockbox_protocol::crypto::envelope::{Envelope, MIN_CIPHERTEXT_LEN};
 use lockbox_protocol::crypto::{SigningKey, VerifyingKey};
 use lockbox_protocol::message::{MAX_CIPHERTEXT_LEN, MAX_LIFETIME_SECS};
+use lockbox_protocol::transfer::write_chunk;
 use lockbox_protocol::{
     Challenge, Chunk, FileHeader, FileId, ProtocolError, Purpose, Request, Response, SignedRequest,
 };
 use serde::Serialize;
+use std::str::FromStr;
 
 use crate::error::FlowError;
 use crate::socket::Socket;
@@ -122,4 +124,62 @@ pub async fn upload<S: Socket>(
         file_id,
         expires_at,
     })
+}
+
+pub async fn fetch<S: Socket>(
+    socket: &mut S,
+    key: &SigningKey,
+    file_id: FileId,
+) -> Result<Vec<u8>, FlowError> {
+    let mut connection = Connection::new(socket);
+    let challenge = connection
+        .challenge(
+            Request::BeginFetch { file_id },
+            Purpose::Fetch,
+            Some(file_id),
+        )
+        .await?;
+
+    connection
+        .send(&Request::Fetch(SignedRequest::answer(&challenge, key)))
+        .await?;
+    let Response::FetchReady(header) = connection.receive().await? else {
+        return Err(ProtocolError::UnexpectedMessage.into());
+    };
+    header.validate()?;
+
+    let mut ciphertext = Vec::with_capacity(header.ciphertext_len as usize);
+    let mut remaining = header.ciphertext_len;
+    while remaining > 0 {
+        let Response::Chunk(chunk) = connection.receive().await? else {
+            return Err(ProtocolError::UnexpectedMessage.into());
+        };
+        remaining = write_chunk(&chunk, &mut ciphertext, remaining).await?;
+    }
+
+    Ok(header.recipient.decrypt(key, &ciphertext)?)
+}
+
+pub async fn delete<S: Socket>(
+    socket: &mut S,
+    key: &SigningKey,
+    file_id: FileId,
+) -> Result<(), FlowError> {
+    let mut connection = Connection::new(socket);
+    let challenge = connection
+        .challenge(
+            Request::BeginDelete { file_id },
+            Purpose::Delete,
+            Some(file_id),
+        )
+        .await?;
+
+    connection
+        .send(&Request::Delete(SignedRequest::answer(&challenge, key)))
+        .await?;
+    connection.expect(Response::Deleted).await
+}
+
+pub fn parse_file_id(text: &str) -> Result<FileId, FlowError> {
+    Ok(FileId::from_str(text)?)
 }
