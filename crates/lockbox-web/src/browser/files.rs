@@ -6,6 +6,7 @@ use web_sys::{File, HtmlInputElement};
 
 use super::BrowserError;
 
+#[derive(Clone)]
 pub struct PickedFile {
     pub name: String,
     pub bytes: Vec<u8>,

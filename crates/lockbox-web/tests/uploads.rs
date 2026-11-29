@@ -48,6 +48,17 @@ fn prune_keeps_live_entries_and_reports_false() {
 }
 
 #[test]
+fn countdown_is_minutes_and_two_digit_seconds() {
+    let upload = entry("file", 1000);
+
+    assert_eq!(upload.countdown(700), "5:00");
+    assert_eq!(upload.countdown(728), "4:32");
+    assert_eq!(upload.countdown(941), "0:59");
+    assert_eq!(upload.countdown(1000), "0:00");
+    assert_eq!(upload.countdown(5000), "0:00");
+}
+
+#[test]
 fn remaining_is_computed_from_the_stored_expiry() {
     let upload = entry("file", 1000);
 

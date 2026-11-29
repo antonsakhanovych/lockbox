@@ -15,6 +15,11 @@ impl UploadEntry {
         self.expires_at.saturating_sub(now)
     }
 
+    pub fn countdown(&self, now: u64) -> String {
+        let remaining = self.remaining_secs(now);
+        format!("{}:{:02}", remaining / 60, remaining % 60)
+    }
+
     fn is_live_at(&self, now: u64) -> bool {
         self.expires_at > now
     }
