@@ -1267,8 +1267,15 @@ dependencies = [
 name = "lockbox-web"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "leptos",
  "lockbox-protocol",
+ "lockbox-server",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-tungstenite",
 ]
 
 [[package]]
